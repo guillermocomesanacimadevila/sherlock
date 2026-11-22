@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sherlock_mtag"
+description: Multi-trait analysis of GWAS (MTAG) for two traits, giving trait-specific effect sizes and P values that borrow power from the other trait; hits labelled per trait (trait1 / trait2 / both)
+keywords:
+  - gwas
+  - pleiotropy
+  - mtag
+  - multi-trait
+  - ldsc
+tools:
+  - "mtag":
+      description: "Multi-Trait Analysis of GWAS: generalised inverse-variance weighted meta-analysis of several GWAS on correlated traits, using LDSC (bundled ldsc_mod) for the residual covariance (sample overlap) and a GMM estimator for the genetic covariance; optional max FDR check"
+      homepage: "https://github.com/JonJala/mtag"
+      documentation: "https://github.com/JonJala/mtag/wiki"
+      doi: "10.1038/s41588-017-0009-4"
+      licence: ["GPL-3.0-only"]
+      identifier: ""
+
+input:
+  - - meta1:
+        type: map
+        description: Trait 1 info from the samplesheet (first by trait name), e.g. [ id:'AD', trait_type:'cc', ... ]; only id is used
+    - sumstats1:
+        type: file
+        description: Trait 1 QC'd sumstats from SHERLOCK_QC (SNP CHR BP A1 A2 BETA SE P N FRQ ...); MTAG uses Z = BETA/SE, N, P and FRQ (FRQ required -> freq_col in gwas_pair.csv)
+        pattern: "*.qc.tsv.gz"
+    - meta2:
+        type: map
+        description: Trait 2 info from the samplesheet
+    - sumstats2:
+        type: file
+        description: Trait 2 QC'd sumstats from SHERLOCK_QC (FRQ required); MTAG flips trait 2 to trait 1's alleles itself and drops real allele mismatches
+        pattern: "*.qc.tsv.gz"
+  - ldsc_ref:
+      type: directory
+      description: LDSC LD score folder (eur_w_ld_chr; 1..22.l2.ldscore.gz + .M_5_50), same as the rg step; passed as --ld_ref_panel
+
+output:
+  mtag_all:
+    - - meta1:
+          type: map
+          description: Trait 1 info from the samplesheet
+      - meta2:
+          type: map
+          description: Trait 2 info from the samplesheet
+      - "*.mtag.all.tsv":
+          type: file
+          description: All SNPs tested (SNP CHR BP A1 A2, then Z N FRQ mtag_beta mtag_se mtag_z mtag_pval with suffix 1 and 2, hit, direction); A1/A2 in alphabetical order (not the risk allele), Z1/Z2 = input GWAS Z on that A1
+          pattern: "*.mtag.all.tsv"
+  mtag_pass:
+    - - meta1:
+          type: map
+          description: Trait 1 info from the samplesheet
+      - meta2:
+          type: map
+          description: Trait 2 info from the samplesheet
+      - "*.mtag.pass.tsv":
+          type: file
+          description: Same columns as mtag_all, only SNPs with mtag_pval < --mtag_thresh (default 5e-8) in at least one trait; hit = trait1 / trait2 / both; input to the loci step; header only if none pass
+          pattern: "*.mtag.pass.tsv"
+  mtag_log:
+    - - meta1:
+          type: map
+          description: Trait 1 info from the samplesheet
+      - meta2:
+          type: map
+          description: Trait 2 info from the samplesheet
+      - "*.mtag.log":
+          type: file
+          description: MTAG's own log (SNP filters, mean chi2, GWAS-equivalent N, sigma/omega with correlations, max FDR per trait)
+          pattern: "*.mtag.log"
+  extra:
+    - - meta1:
+          type: map
+          description: Trait 1 info from the samplesheet
+      - meta2:
+          type: map
+          description: Trait 2 info from the samplesheet
+      - "*.mtag_{sigma_hat,omega_hat,fdr_mat,prob_grid}.txt":
+          type: file
+          description: Residual covariance (sigma_hat), genetic covariance (omega_hat), max FDR grid (fdr_mat) and its probability grid (prob_grid); tab-separated matrices, no header
+          pattern: "*.mtag_*.txt"
+  log:
+    - - meta1:
+          type: map
+          description: Trait 1 info from the samplesheet
+      - meta2:
+          type: map
+          description: Trait 2 info from the samplesheet
+      - "*_mtag.log":
+          type: file
+          description: Script + tool output (Z files, median Z, MTAG progress, SNPs passing per trait / both)
+          pattern: "*_mtag.log"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - mtag:
+          type: string
+          description: The tool name
+      - 1.0.8-9e17f3c:
+          type: string
+          description: The tool version (mtag.py __version__ + pinned upstream commit; the repo's only git tag 0.9.0 is old)
+
+authors:
+  - "@guillermocomesanacimadevila"
+maintainers:
+  - "@guillermocomesanacimadevila"

@@ -193,13 +193,13 @@
             "title": "Pleiotropy options",
             "type": "object",
             "fa_icon": "fas fa-project-diagram",
-            "description": "Settings for the pleiotropy step (conjFDR, PLEIO). conjFDR MHC and APOE exclusion follow qc_drop_mhc and qc_drop_apoe. PLEIO uses ldsc_ref.",
+            "description": "Settings for the pleiotropy step (conjFDR, PLEIO, MTAG). conjFDR MHC and APOE exclusion follow qc_drop_mhc and qc_drop_apoe. PLEIO and MTAG use ldsc_ref.",
             "properties": {
                 "pleio_methods": {
                     "type": "string",
-                    "default": "conjfdr,pleio",
-                    "pattern": "^((conjfdr|pleio)(,|$))+$",
-                    "description": "Comma-separated pleiotropy methods to run: 'conjfdr', 'pleio' or 'conjfdr,pleio'.",
+                    "default": "conjfdr,pleio,mtag",
+                    "pattern": "^((conjfdr|pleio|mtag)(,|$))+$",
+                    "description": "Comma-separated pleiotropy methods to run, any of 'conjfdr', 'pleio', 'mtag' (e.g. 'conjfdr,pleio,mtag').",
                     "fa_icon": "fas fa-list"
                 },
                 "pleio_conjfdr_n_iter": {
@@ -257,6 +257,14 @@
                     "maximum": 1,
                     "description": "Per-trait GWAS P cut-off for the 'shared' flag. Leave empty for the default (0.05).",
                     "help_text": "A PLEIO hit is flagged shared when both traits have P below this value on their own.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "pleio_mtag_thresh": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "MTAG mtag_pval threshold (per trait) for the pass file. Leave empty for the default (5e-8, genome-wide).",
+                    "help_text": "A SNP goes to *.mtag.pass.tsv when mtag_pval is below this value for trait 1, trait 2 or both (hit column). Check the max FDR in *.mtag.log before trusting the hits. MTAG needs freq_col for every trait.",
                     "fa_icon": "fas fa-filter"
                 }
             }

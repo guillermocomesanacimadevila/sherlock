@@ -14,6 +14,7 @@ include { SHERLOCK_HDLL          } from '../modules/local/sherlock/hdll'
 include { SHERLOCK_LAVA          } from '../modules/local/sherlock/lava'
 include { SHERLOCK_CONJFDR       } from '../modules/local/sherlock/conjfdr'
 include { SHERLOCK_PLEIO         } from '../modules/local/sherlock/pleio'
+include { SHERLOCK_MTAG          } from '../modules/local/sherlock/mtag'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -92,6 +93,7 @@ workflow SHERLOCK {
     def ch_lava    = channel.empty()
     def ch_conjfdr = channel.empty()
     def ch_pleio   = channel.empty()
+    def ch_mtag    = channel.empty()
 
     if (steps.contains('rg')) {
 
@@ -188,7 +190,7 @@ workflow SHERLOCK {
 
     if (steps.contains('pleio')) {
 
-        // one tuple per pair on the QC'd sumstats (shared by conjFDR and PLEIO)
+        // one tuple per pair on the QC'd sumstats (shared by conjFDR, PLEIO and MTAG)
         def ch_pair_qc_pleio = pairFiles(ch_pairs, SHERLOCK_QC.out.sumstats)
 
         // ----- conjFDR
@@ -237,6 +239,36 @@ workflow SHERLOCK {
             )
             ch_pleio = SHERLOCK_PLEIO.out.pleio_pass
         }
+
+        // ----- MTAG
+        if (pleio_methods.contains('mtag')) {
+
+            if (!params.ldsc_ref) {
+                error("pleio_methods includes 'mtag' but ldsc_ref is not set: add the LD score folder (eur_w_ld_chr/) to params.yaml, or set pleio_methods: conjfdr,pleio to skip MTAG.")
+            }
+
+            def ch_ldsc_ref = channel.value(file(params.ldsc_ref, checkIfExists: true))
+
+            // MTAG needs allele frequencies (FRQ), which QC only writes if freq_col is set
+            ch_pair_qc_pleio
+                .map { meta1, sumstats1, meta2, sumstats2 ->
+                    if (!meta1.freq_col) {
+                        error("MTAG: ${meta1.id} has no freq_col: add freq_col to gwas_pair.csv, or set pleio_methods: conjfdr,pleio to skip MTAG.")
+                    }
+                    if (!meta2.freq_col) {
+                        error("MTAG: ${meta2.id} has no freq_col: add freq_col to gwas_pair.csv, or set pleio_methods: conjfdr,pleio to skip MTAG.")
+                    }
+                    [ meta1, sumstats1, meta2, sumstats2 ]
+                }
+                .set { ch_pair_qc_mtag_checked }
+
+            // execute mtag
+            SHERLOCK_MTAG(
+                ch_pair_qc_mtag_checked,
+                ch_ldsc_ref
+            )
+            ch_mtag = SHERLOCK_MTAG.out.mtag_pass
+        }
     }
 
     //
@@ -276,6 +308,7 @@ workflow SHERLOCK {
     lava           = ch_lava                     // channel: [ meta1, meta2, path(*.lava_bivar.tsv) ]
     conjfdr        = ch_conjfdr                  // channel: [ meta1, meta2, path(*.conjfdr.pass.tsv) ]
     pleio          = ch_pleio                    // channel: [ meta1, meta2, path(*.pleio.pass.tsv) ]
+    mtag           = ch_mtag                     // channel: [ meta1, meta2, path(*.mtag.pass.tsv) ]
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 
