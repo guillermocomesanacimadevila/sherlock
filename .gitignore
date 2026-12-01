@@ -1,6 +1,7 @@
 .nextflow*
 work/
 data/
+paper/
 results/
 .DS_Store
 testing/
