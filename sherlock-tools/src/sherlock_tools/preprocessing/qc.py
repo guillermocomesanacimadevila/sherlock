@@ -1,6 +1,8 @@
 import polars as pl
 from liftover import ChainFile
 
+from sherlock_tools.genome import BuildDetector
+
 
 class QualityControl:
 
@@ -39,6 +41,7 @@ class QualityControl:
             drop_palindromes: bool = True,
             drop_multiallelic: bool = True,
             drop_non_autosomal: bool = True,
+            check_build: bool = True,
         ):
 
         # data
@@ -71,6 +74,7 @@ class QualityControl:
         self.genome_build = genome_build
         self.target_genome_build = target_genome_build
         self.chain_file = chain_file
+        self.check_build = check_build
 
         # region removal
         self.drop_mhc = drop_mhc
@@ -81,9 +85,6 @@ class QualityControl:
         self.drop_palindromes = drop_palindromes
         self.drop_multiallelic = drop_multiallelic
         self.drop_non_autosomal = drop_non_autosomal
-
-        # per-step counts -> (step, removed, remaining), written out by the bin script
-        self.summary = []
 
         # per-step counts -> (step, removed, remaining), written out by the bin script
         self.summary = []
@@ -291,6 +292,30 @@ class QualityControl:
         self.sumstats = df
         return df
     
+    def _check_build(self):
+        # build in samplesheet vs build the positions actually match
+        if not self.check_build:
+            print("Skipping build check")
+            return self.sumstats
+
+        detector = BuildDetector(
+            sumstats=self.sumstats,
+            snp_col=self.snp_col,
+            chr_col=self.chr_col,
+            pos_col=self.pos_col,
+            a1_col=self.a1_col,
+            a2_col=self.a2_col,
+        )
+        detected = detector.detect()
+
+        if detected != self.genome_build:
+            raise ValueError(
+                f"Samplesheet says build {self.genome_build}, but positions match {detected} "
+                f"({detector.match_rates[detected]:.3f} of {detector.match_rates['n_matched']} SNPs). "
+                f"Fix the build column in gwas_pair.csv, or set qc_check_build: false to skip this check."
+            )
+        return self.sumstats
+
     def _liftover(self):
         # same build -> nothing to do
         if self.genome_build == self.target_genome_build:
@@ -475,6 +500,7 @@ class QualityControl:
         self._restrict_to_autosomal()
         self._maf_filter()
         self._info_filter()
+        self._check_build()
         self._liftover()
         self._remove_multiallelic()
         self._remove_mhc()

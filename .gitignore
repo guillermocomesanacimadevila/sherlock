@@ -1,6 +1,6 @@
 .nextflow*
 work/
-data/
+/data/
 paper/
 results/
 .DS_Store

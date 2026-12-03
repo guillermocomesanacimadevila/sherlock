@@ -63,6 +63,7 @@ def make_qc(toy_df):
             info_thresh=0.8,
             drop_mhc=True,
             drop_apoe=True,
+            check_build=False,
         )
         args.update(kwargs)
         return QualityControl(**args)
@@ -295,3 +296,17 @@ def test_run_summary(make_qc):
     steps = [s for s, _, _ in qc.summary]
     assert steps[0] == "start" and steps[-1] == "end"
     assert qc.summary[0][2] - sum(r for _, r, _ in qc.summary) == qc.summary[-1][2]  # 16 - 13 = 3
+
+def test_check_build_passes(make_qc, monkeypatch):
+    monkeypatch.setattr("sherlock_tools.genome.BuildDetector.detect", lambda self: "GRCh38")
+    qc = make_qc(check_build=True)
+    assert qc._check_build().height == qc.sumstats.height
+
+def test_check_build_mismatch_raises(make_qc, monkeypatch):
+    def fake_detect(self):
+        self.match_rates = {"method": "rsid", "n_matched": 1000, "GRCh37": 0.999, "GRCh38": 0.0}
+        return "GRCh37"
+    monkeypatch.setattr("sherlock_tools.genome.BuildDetector.detect", fake_detect)
+    qc = make_qc(check_build=True)
+    with pytest.raises(ValueError, match="Samplesheet says build GRCh38, but positions match GRCh37"):
+        qc._check_build()

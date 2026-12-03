@@ -337,6 +337,13 @@
                     "description": "Remove the APOE region (chr19).",
                     "help_text": "Also excludes APOE +-1 Mb from conjFDR (chr19 on the GRCh37 reference).",
                     "fa_icon": "fas fa-cut"
+                },
+                "qc_check_build": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Check that each GWAS matches the build given in the samplesheet.",
+                    "help_text": "Compares SNP positions with a built-in HapMap3 table (GRCh37 and GRCh38) and stops if the build column is wrong. Turn off only if the check can't decide, e.g. very few HapMap3 SNPs.",
+                    "fa_icon": "fas fa-check-circle"
                 }
             }
         },

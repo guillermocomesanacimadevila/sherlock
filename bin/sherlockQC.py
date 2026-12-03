@@ -48,6 +48,7 @@ def main():
     parser.add_argument("--drop-palindromes", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--drop-multiallelic", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--drop-non-autosomal", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--check-build", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
 
     # read everything as strings -> _fix_data_types does the casting
@@ -91,6 +92,7 @@ def main():
         drop_palindromes=args.drop_palindromes,
         drop_multiallelic=args.drop_multiallelic,
         drop_non_autosomal=args.drop_non_autosomal,
+        check_build=args.check_build,
     )
 
     df = qc.run()

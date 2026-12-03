@@ -23,6 +23,7 @@ qc_drop_multiallelic: true                      # drop variants sharing a positi
 qc_drop_non_autosomal: true                     # keep chr 1-22 only
 qc_drop_mhc: true                               # remove the MHC region (chr6, ~25-34 Mb)
 qc_drop_apoe: false                             # remove the APOE region (chr19, ~1 Mb either side of APOE)
+qc_check_build: true                            # stop if positions don't match the build column in gwas_pair.csv
 
 # ---- rg ----
 rg_methods: ldsc,hdl                            # rg methods to run; use "ldsc" to skip HDL (no HDL panel needed)
