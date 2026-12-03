@@ -73,6 +73,9 @@ pytest sherlock-tools/tests
 
 ## Changes
 
+- **0.1.4**: genome build check: new `BuildDetector` (`sherlock_tools.genome`) compares positions
+  with a built-in HapMap3 GRCh37/GRCh38 table (rsID, or CHR:BP + alleles as fallback);
+  `QualityControl` checks the given build before liftover (`check_build=True`).
 - **0.1.3**: INFO filter is skipped when no threshold is set (previously removed every row);
   new P-value range check; per-step counts in `qc.summary`;
   indel / palindrome / multiallelic / non-autosomal filters can be switched off.
