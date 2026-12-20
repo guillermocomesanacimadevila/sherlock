@@ -103,12 +103,13 @@ run_lava <- function(info_file, args) {
         if (is.null(locus)) return(NULL)
 
         loc_info <- data.frame(
-            locus  = locus$id,
-            chr    = locus$chr,
-            start  = locus$start,
-            stop   = locus$stop,
-            n_snps = locus$n.snps,
-            n_pcs  = locus$K
+            locus    = locus$id,
+            block_id = as.character(locus$id),
+            chr      = locus$chr,
+            start    = locus$start,
+            stop     = locus$stop,
+            n_snps   = locus$n.snps,
+            n_pcs    = locus$K
         )
 
         out <- run.univ.bivar(

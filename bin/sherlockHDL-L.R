@@ -138,6 +138,7 @@ write_results <- function(result, args) {
         trait2       = args$trait2,
         chr          = result$chr,
         piece        = result$piece,
+        block_id     = paste(result$chr, result$piece, sep = "."),
         start_grch37 = result$start_grch37,
         stop_grch37  = result$stop_grch37,
         n_snps_ref   = result$n_snps_ref,
