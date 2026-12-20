@@ -1,4 +1,9 @@
-# sherlock-tools
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/guillermocomesanacimadevila/sherlock/dev/sherlock-tools/docs/images/sherlock-tools-logo-dark.png">
+    <img src="https://raw.githubusercontent.com/guillermocomesanacimadevila/sherlock/dev/sherlock-tools/docs/images/sherlock-tools-logo.png" alt="sherlock-tools" width="480">
+  </picture>
+</h1>
 
 Python library behind the [nf-core/sherlock](https://github.com/guillermocomesanacimadevila/sherlock) pipeline,
 which looks for shared genetic signals between two traits and narrows them down to tissue, cell type, gene and SNP.
