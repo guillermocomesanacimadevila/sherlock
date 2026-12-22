@@ -23,7 +23,7 @@ input:
         type: map
         description: |
           Pair + method info, e.g. [ id:'AD_SCZ', method:'conjfdr', p_field:'conj_fdr', p_thresh:0.05 ].
-          method = conjfdr / pleio / mtag_<trait>; p_field = column to clump on; p_thresh = lead SNP threshold (--clump-p1)
+          method = conjfdr / pleio / mtag; p_field = column to clump on (conj_fdr / pleio_p / mtag_pval_min); p_thresh = lead SNP threshold (--clump-p1)
     - results:
         type: file
         description: SNP-level results of one method (all SNPs, not only significant ones); needs a SNP column (rsID) and the p_field column

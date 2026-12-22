@@ -128,11 +128,12 @@ def combine_results(
     """
     Final table: one row per SNP, both traits side by side
     SNP CHR BP A1 A2 Z1 N1 FRQ1 mtag_beta1 mtag_se1 mtag_z1 mtag_pval1
-                     Z2 N2 FRQ2 mtag_beta2 mtag_se2 mtag_z2 mtag_pval2 hit direction
+                     Z2 N2 FRQ2 mtag_beta2 mtag_se2 mtag_z2 mtag_pval2 hit direction mtag_pval_min
     -----
     CHR BP A1 A2 come from trait 1 in both MTAG files -> kept once
     hit: trait1 / trait2 / both (mtag_pval < mtag_thresh), null if neither
     direction: sign of input Z1 * Z2 (on trait 1's A1)
+    mtag_pval_min: smaller of mtag_pval1 / mtag_pval2 (loci step clumps MTAG once on this)
     """
 
     t1 = pl.read_csv(trait1_output, separator="\t")
@@ -180,6 +181,11 @@ def combine_results(
         .then(pl.lit("concordant"))
         .otherwise(pl.lit("discordant"))
         .alias("direction")
+    )
+
+    # smallest MTAG p of the two traits (loci step clumps MTAG once on this)
+    res = res.with_columns(
+        pl.min_horizontal("mtag_pval1", "mtag_pval2").alias("mtag_pval_min")
     )
 
     res = res.sort("CHR", "BP")

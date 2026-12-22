@@ -345,17 +345,13 @@ workflow SHERLOCK {
             def meta = [ id: "${meta1.id}_${meta2.id}", method: 'pleio', p_field: 'pleio_p', p_thresh: pleio_thresh ]
             [ meta, all_tsv ]
         }
-        // MTAG: one run per trait (mtag_pval1 = trait 1, mtag_pval2 = trait 2)
-        def ch_clump_mtag1 = ch_mtag_all.map { meta1, meta2, all_tsv ->
-            def meta = [ id: "${meta1.id}_${meta2.id}", method: "mtag_${meta1.id}", p_field: 'mtag_pval1', p_thresh: mtag_thresh ]
-            [ meta, all_tsv ]
-        }
-        def ch_clump_mtag2 = ch_mtag_all.map { meta1, meta2, all_tsv ->
-            def meta = [ id: "${meta1.id}_${meta2.id}", method: "mtag_${meta2.id}", p_field: 'mtag_pval2', p_thresh: mtag_thresh ]
+        // MTAG: one run on the smaller p of the two traits (which trait drove it -> hit column)
+        def ch_clump_mtag = ch_mtag_all.map { meta1, meta2, all_tsv ->
+            def meta = [ id: "${meta1.id}_${meta2.id}", method: 'mtag', p_field: 'mtag_pval_min', p_thresh: mtag_thresh ]
             [ meta, all_tsv ]
         }
 
-        def ch_clump_in = ch_clump_conjfdr.mix(ch_clump_pleio, ch_clump_mtag1, ch_clump_mtag2)
+        def ch_clump_in = ch_clump_conjfdr.mix(ch_clump_pleio, ch_clump_mtag)
 
         // execute clumping
         SHERLOCK_CLUMP(

@@ -7,7 +7,7 @@ process SHERLOCK_CLUMP {
     container "community.wave.seqera.io/library/plink2:2.00a5.10--223badfc86e2b6e6"
 
     input:
-    // meta: id (pair, e.g. AD_SCZ), method (conjfdr / pleio / mtag_AD / mtag_SCZ),
+    // meta: id (pair, e.g. AD_SCZ), method (conjfdr / pleio / mtag),
     //       p_field (column to clump on), p_thresh (lead SNP threshold)
     tuple val(meta), path(results)
     path ref_panel // 1000G PLINK panel: [ .bed, .bim, .fam ]
