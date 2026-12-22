@@ -15,6 +15,7 @@ include { SHERLOCK_LAVA          } from '../modules/local/sherlock/lava'
 include { SHERLOCK_CONJFDR       } from '../modules/local/sherlock/conjfdr'
 include { SHERLOCK_PLEIO         } from '../modules/local/sherlock/pleio'
 include { SHERLOCK_MTAG          } from '../modules/local/sherlock/mtag'
+include { SHERLOCK_CLUMP         } from '../modules/local/sherlock/clump'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -94,6 +95,32 @@ workflow SHERLOCK {
     def ch_conjfdr = channel.empty()
     def ch_pleio   = channel.empty()
     def ch_mtag    = channel.empty()
+    def ch_conjfdr_all = channel.empty()
+    def ch_pleio_all   = channel.empty()
+    def ch_mtag_all    = channel.empty()
+    def ch_clumps      = channel.empty()
+    // def ch_loci
+    // def ch_coloc
+    // def ch_pwcoco
+    // def ch_susie (in/out-sample)
+    // def ch_finemap
+    // def ch_magma
+    // def ch_map_nearby_genes
+    // def ch_prep_fuma_export
+    // def ch_qtl_loci
+    // def ch_bulk_cis_mr
+    // def ch_sc_cis_mr
+    // def ch_bulk_smr
+    // def ch_sc_smr
+    // def ch_hyprcoloc
+    // def ch_pwcoco_qtl
+    // def ch_triangulate_xqtl_coloc
+    // def ch_susie_qtl
+    // def ch_finemap_qtl
+    // def ch_polyfun
+    // def ch_triangulate_xqtl_finemapping
+    // def ch_harmonise_outputs (we'll see abt this one cos we might need a 'harmonise_outputs' for each subgroup of channels)
+    // def ch_html_report
 
     if (steps.contains('rg')) {
 
@@ -207,7 +234,8 @@ workflow SHERLOCK {
                 ch_pair_qc_pleio,
                 ch_conjfdr_ref
             )
-            ch_conjfdr = SHERLOCK_CONJFDR.out.cfdr_pass
+            ch_conjfdr     = SHERLOCK_CONJFDR.out.cfdr_pass
+            ch_conjfdr_all = SHERLOCK_CONJFDR.out.cfdr_all
         }
 
         // ----- PLEIO
@@ -237,7 +265,8 @@ workflow SHERLOCK {
                 ch_pair_qc_pleio_checked,
                 ch_ldsc_ref
             )
-            ch_pleio = SHERLOCK_PLEIO.out.pleio_pass
+            ch_pleio     = SHERLOCK_PLEIO.out.pleio_pass
+            ch_pleio_all = SHERLOCK_PLEIO.out.pleio_all
         }
 
         // ----- MTAG
@@ -267,8 +296,73 @@ workflow SHERLOCK {
                 ch_pair_qc_mtag_checked,
                 ch_ldsc_ref
             )
-            ch_mtag = SHERLOCK_MTAG.out.mtag_pass
+            ch_mtag     = SHERLOCK_MTAG.out.mtag_pass
+            ch_mtag_all = SHERLOCK_MTAG.out.mtag_all
         }
+    }
+
+    //
+    // LOCI (loci)
+    //
+
+    if (steps.contains('loci')) {
+
+        // clumping needs the pleio results from this run + an LD panel
+        if (!steps.contains('pleio')) {
+            error("steps includes 'loci' but not 'pleio': clumping needs the conjFDR / PLEIO / MTAG results from the same run. Add pleio to steps.")
+        }
+        if (!params.ref_panel) {
+            error("steps includes 'loci' but ref_panel is not set: add the PLINK LD panel prefix (e.g. /path/to/1000G.EUR.QC.ALL, without .bed/.bim/.fam) to params.yaml.")
+        }
+
+        // LD panel: PLINK prefix -> [ .bed, .bim, .fam ]
+        def ch_ref_panel = channel.value([
+            file("${params.ref_panel}.bed", checkIfExists: true),
+            file("${params.ref_panel}.bim", checkIfExists: true),
+            file("${params.ref_panel}.fam", checkIfExists: true)
+        ])
+
+        // lead SNP thresholds = the methods' own pass thresholds (script defaults if not set)
+        def conjfdr_thresh = 0.05
+        if (params.pleio_conjfdr_thresh != null) {
+            conjfdr_thresh = params.pleio_conjfdr_thresh
+        }
+        def pleio_thresh = 5e-8
+        if (params.pleio_pleio_thresh != null) {
+            pleio_thresh = params.pleio_pleio_thresh
+        }
+        def mtag_thresh = 5e-8
+        if (params.pleio_mtag_thresh != null) {
+            mtag_thresh = params.pleio_mtag_thresh
+        }
+
+        // one [ meta, all.tsv ] per clump run (meta: pair id, method, column to clump on, threshold)
+        def ch_clump_conjfdr = ch_conjfdr_all.map { meta1, meta2, all_tsv ->
+            def meta = [ id: "${meta1.id}_${meta2.id}", method: 'conjfdr', p_field: 'conj_fdr', p_thresh: conjfdr_thresh ]
+            [ meta, all_tsv ]
+        }
+        def ch_clump_pleio = ch_pleio_all.map { meta1, meta2, all_tsv ->
+            def meta = [ id: "${meta1.id}_${meta2.id}", method: 'pleio', p_field: 'pleio_p', p_thresh: pleio_thresh ]
+            [ meta, all_tsv ]
+        }
+        // MTAG: one run per trait (mtag_pval1 = trait 1, mtag_pval2 = trait 2)
+        def ch_clump_mtag1 = ch_mtag_all.map { meta1, meta2, all_tsv ->
+            def meta = [ id: "${meta1.id}_${meta2.id}", method: "mtag_${meta1.id}", p_field: 'mtag_pval1', p_thresh: mtag_thresh ]
+            [ meta, all_tsv ]
+        }
+        def ch_clump_mtag2 = ch_mtag_all.map { meta1, meta2, all_tsv ->
+            def meta = [ id: "${meta1.id}_${meta2.id}", method: "mtag_${meta2.id}", p_field: 'mtag_pval2', p_thresh: mtag_thresh ]
+            [ meta, all_tsv ]
+        }
+
+        def ch_clump_in = ch_clump_conjfdr.mix(ch_clump_pleio, ch_clump_mtag1, ch_clump_mtag2)
+
+        // execute clumping
+        SHERLOCK_CLUMP(
+            ch_clump_in,
+            ch_ref_panel
+        )
+        ch_clumps = SHERLOCK_CLUMP.out.clumps
     }
 
     //
@@ -309,6 +403,7 @@ workflow SHERLOCK {
     conjfdr        = ch_conjfdr                  // channel: [ meta1, meta2, path(*.conjfdr.pass.tsv) ]
     pleio          = ch_pleio                    // channel: [ meta1, meta2, path(*.pleio.pass.tsv) ]
     mtag           = ch_mtag                     // channel: [ meta1, meta2, path(*.mtag.pass.tsv) ]
+    clumps         = ch_clumps                   // channel: [ meta, path(*.clumps) ]
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

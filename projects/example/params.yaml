@@ -11,7 +11,7 @@ input: projects/example/gwas_pair.csv
 outdir: projects/example/results
 
 # steps to run (QC always runs)
-steps: qc,rg,lrg,pleio
+steps: qc,rg,lrg,pleio,loci
 
 # ---- qc ----
 target_build: GRCh38                            # build every GWAS is lifted to (GRCh37 or GRCh38)
@@ -48,6 +48,12 @@ pleio_methods: conjfdr,pleio,mtag               # pleiotropy methods to run; dro
                                                 # PLEIO needs pop_prev for every cc trait in gwas_pair.csv
 # pleio_mtag_thresh: 5e-8                       # MTAG mtag_pval threshold per trait for the pass file (leave out = 5e-8)
                                                 # MTAG needs freq_col for every trait in gwas_pair.csv
+
+# ---- loci ----
+# loci_clump_r2: 0.6                          # r2 with the lead SNP to join its clump (leave out = 0.6)
+# loci_clump_kb: 250                          # max distance from the lead SNP in kb (leave out = 250)
+# loci_clump_p2: 1                            # p cut-off for clump members (leave out = 1 = any SNP)
+                                              # lead SNP thresholds = pleio pass thresholds above; LD from ref_panel
 
 # references
 ancestry: EUR                                   # population of both GWAS; ref_panel must match

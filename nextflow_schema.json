@@ -269,6 +269,37 @@
                 }
             }
         },
+        "loci_options": {
+            "title": "Loci options",
+            "type": "object",
+            "fa_icon": "fas fa-map-marker-alt",
+            "description": "Settings for the loci step. conjFDR, PLEIO and MTAG results are clumped with PLINK2 on ref_panel. Lead SNP thresholds follow pleio_conjfdr_thresh, pleio_pleio_thresh and pleio_mtag_thresh.",
+            "properties": {
+                "loci_clump_r2": {
+                    "type": "number",
+                    "default": 0.6,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "LD r2 with the lead SNP needed to join its clump.",
+                    "fa_icon": "fas fa-link"
+                },
+                "loci_clump_kb": {
+                    "type": "integer",
+                    "default": 250,
+                    "minimum": 1,
+                    "description": "Maximum distance (kb) from the lead SNP for clump members.",
+                    "fa_icon": "fas fa-arrows-alt-h"
+                },
+                "loci_clump_p2": {
+                    "type": "number",
+                    "default": 1,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "P-value cut-off for clump members (1 = any SNP in LD can be a member).",
+                    "fa_icon": "fas fa-filter"
+                }
+            }
+        },
         "qc_options": {
             "title": "QC options",
             "type": "object",
@@ -487,6 +518,9 @@
         },
         {
             "$ref": "#/$defs/pleio_options"
+        },
+        {
+            "$ref": "#/$defs/loci_options"
         },
         {
             "$ref": "#/$defs/qc_options"

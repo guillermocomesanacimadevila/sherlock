@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sherlock_clump"
+description: LD clumping of SNP-level cross-trait results (conjFDR, PLEIO, MTAG) into independent lead SNPs with PLINK2, for the loci step
+keywords:
+  - gwas
+  - clumping
+  - linkage disequilibrium
+  - loci
+  - plink2
+tools:
+  - plink2:
+      description: |
+        Whole genome association analysis toolset, designed to perform a range
+        of basic, large-scale analyses in a computationally efficient manner
+      homepage: http://www.cog-genomics.org/plink/2.0/
+      documentation: http://www.cog-genomics.org/plink/2.0/postproc#clump
+      doi: "10.1186/s13742-015-0047-8"
+      licence: ["GPL v3"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Pair + method info, e.g. [ id:'AD_SCZ', method:'conjfdr', p_field:'conj_fdr', p_thresh:0.05 ].
+          method = conjfdr / pleio / mtag_<trait>; p_field = column to clump on; p_thresh = lead SNP threshold (--clump-p1)
+    - results:
+        type: file
+        description: SNP-level results of one method (all SNPs, not only significant ones); needs a SNP column (rsID) and the p_field column
+        pattern: "*.all.tsv"
+  - ref_panel:
+      type: file
+      description: LD reference panel in PLINK 1 binary format [ .bed, .bim, .fam ] (e.g. 1000G phase 3, ancestry-matched); SNPs matched by rsID, so its build does not need to match the results
+      pattern: "*.{bed,bim,fam}"
+
+output:
+  clumps:
+    - - meta:
+          type: map
+          description: Pair + method info (same as input)
+      - "*.clumps":
+          type: file
+          description: |
+            One row per lead SNP (#CHROM POS ID P TOTAL NONSIG S0.05 S0.01 S0.001 S0.0001 SP2);
+            SP2 = clump member SNPs (r2 with lead >= --clump-r2, within --clump-kb), "." if none.
+            Positions are in the panel's build (not used downstream). Header only if no SNP passes p_thresh
+          pattern: "*.clumps"
+  log:
+    - - meta:
+          type: map
+          description: Pair + method info (same as input)
+      - "*.log":
+          type: file
+          description: PLINK2 log (SNPs read, SNPs missing from the panel, number of clumps)
+          pattern: "*.log"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - plink2:
+          type: string
+          description: The tool name
+      - "plink2 --version 2>&1 | sed 's/^PLINK v//; s/ 64.*$//'":
+          type: eval
+          description: The command used to get the version
+
+authors:
+  - "@guillermocomesanacimadevila"
+maintainers:
+  - "@guillermocomesanacimadevila"
