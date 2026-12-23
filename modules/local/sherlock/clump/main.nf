@@ -46,9 +46,25 @@ process SHERLOCK_CLUMP {
     # panel prefix from the .bed file name
     panel=\$(ls *.bed | sed 's/\\.bed\$//')
 
+    # keep only SNP + p column (empty cells, e.g. MTAG 'hit', break PLINK's column count)
+    # rows with no p value are dropped
+    awk -v col=${meta.p_field} '
+        BEGIN { FS = OFS = "\\t" }
+        NR == 1 {
+            for (i = 1; i <= NF; i++) {
+                if (\$i == "SNP") { s = i }
+                if (\$i == col)   { p = i }
+            }
+            if (!s || !p) { print "missing column SNP or " col > "/dev/stderr"; exit 1 }
+            print "SNP", col
+            next
+        }
+        \$p != "" && \$p != "NA" && \$p != "nan" { print \$s, \$p }
+    ' ${results} > clump_input.tsv
+
     plink2 \\
         --bfile           \$panel \\
-        --clump           ${results} \\
+        --clump           clump_input.tsv \\
         --clump-id-field  SNP \\
         --clump-p-field   ${meta.p_field} \\
         --clump-p1        ${meta.p_thresh} \\
