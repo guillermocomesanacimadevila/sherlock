@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sherlock-tools"
-version = "0.1.4"
-description = "QC, liftover and harmonisation of GWAS summary statistics for the nf-core/sherlock pipeline"
+version = "0.1.5"
+description = "QC, build detection, harmonisation and locus extraction for GWAS summary statistics in the nf-core/sherlock pipeline"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Guillermo Comesaña Cimadevila", email = "ComesanaCimadevilaG@cardiff.ac.uk" }]
 requires-python = ">=3.12"
-keywords = ["gwas", "summary statistics", "quality control", "liftover", "genetics", "nextflow", "nf-core", "polars"]
+keywords = ["gwas", "summary statistics", "quality control", "liftover", "loci", "pleiotropy", "genetics", "nextflow", "nf-core", "polars"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
