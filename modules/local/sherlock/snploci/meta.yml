@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sherlock_snploci"
+description: Loci from SNP-based cross-trait methods (conjFDR / PLEIO / MTAG) after PLINK clumping
+keywords:
+  - gwas
+  - loci
+  - clumping
+  - pleiotropy
+tools:
+  - "sherlock-tools":
+      description: "Python library behind the nf-core/sherlock pipeline"
+      homepage: "https://github.com/guillermocomesanacimadevila/sherlock"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Pair info, e.g. [ id:'AD_SCZ', method:'conjfdr', trait1:'AD', trait2:'SCZ' ]
+    - clumps:
+        type: file
+        description: PLINK2 clumps from SHERLOCK_CLUMP (one row per lead SNP, members in SP2)
+        pattern: "*.clumps"
+    - qc1:
+        type: file
+        description: Trait 1 QC'd sumstats (positions come from here, not from the clumps file)
+        pattern: "*.qc.tsv.gz"
+    - qc2:
+        type: file
+        description: Trait 2 QC'd sumstats
+        pattern: "*.qc.tsv.gz"
+
+output:
+  loci:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.loci.tsv":
+          type: file
+          description: One row per locus (coordinates, clump counts, method lead, direction, leads)
+          pattern: "*.loci.tsv"
+  shared:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.shared.tsv":
+          type: file
+          description: SNPs shared by both traits inside the loci, trait 2 aligned to trait 1's alleles
+          pattern: "*.shared.tsv"
+  sumstats1:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.${meta.trait1}.tsv":
+          type: file
+          description: Trait 1 sumstats of the locus SNPs, tagged with block_id
+          pattern: "*.tsv"
+  sumstats2:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.${meta.trait2}.tsv":
+          type: file
+          description: Trait 2 sumstats of the locus SNPs, tagged with block_id
+          pattern: "*.tsv"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - sherlock-tools:
+          type: string
+          description: The tool name
+      - "pip show sherlock-tools | sed -n 's/^Version: //p'":
+          type: eval
+          description: The command used to get the version
+
+authors:
+  - "@guillermocomesanacimadevila"
+maintainers:
+  - "@guillermocomesanacimadevila"

@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sherlock_regionloci"
+description: Loci from region-based local genetic correlation (HDL-L / LAVA) for one trait pair
+keywords:
+  - gwas
+  - loci
+  - local genetic correlation
+  - liftover
+tools:
+  - "sherlock-tools":
+      description: "Python library behind the nf-core/sherlock pipeline"
+      homepage: "https://github.com/guillermocomesanacimadevila/sherlock"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Pair info, e.g. [ id:'AD_SCZ', method:'hdll', trait1:'AD', trait2:'SCZ',
+          target_build:'GRCh38', ref_build:'GRCh37' ]
+    - results:
+        type: file
+        description: Block results from HDL-L or LAVA, with a block_id column
+        pattern: "*.{hdll,lava_bivar}.tsv"
+    - qc1:
+        type: file
+        description: Trait 1 QC'd sumstats (target build)
+        pattern: "*.qc.tsv.gz"
+    - qc2:
+        type: file
+        description: Trait 2 QC'd sumstats (target build)
+        pattern: "*.qc.tsv.gz"
+  - chain_file:
+      type: file
+      description: UCSC liftover chain, ref_build -> target_build (optional, only if the builds differ)
+      pattern: "*.{chain,over.chain,chain.gz}"
+
+output:
+  loci:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.loci.tsv":
+          type: file
+          description: One row per locus (coordinates, rg, p, direction, leads, coverage)
+          pattern: "*.loci.tsv"
+  shared:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.shared.tsv":
+          type: file
+          description: SNPs shared by both traits inside the loci, trait 2 aligned to trait 1's alleles
+          pattern: "*.shared.tsv"
+  sumstats1:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.${meta.trait1}.tsv":
+          type: file
+          description: Trait 1 sumstats of the locus SNPs, tagged with block_id
+          pattern: "*.tsv"
+  sumstats2:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.${meta.trait2}.tsv":
+          type: file
+          description: Trait 2 sumstats of the locus SNPs, tagged with block_id
+          pattern: "*.tsv"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - sherlock-tools:
+          type: string
+          description: The tool name
+      - "pip show sherlock-tools | sed -n 's/^Version: //p'":
+          type: eval
+          description: The command used to get the version
+
+authors:
+  - "@guillermocomesanacimadevila"
+maintainers:
+  - "@guillermocomesanacimadevila"

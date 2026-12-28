@@ -297,6 +297,51 @@
                     "maximum": 1,
                     "description": "P-value cut-off for clump members (1 = any SNP in LD can be a member).",
                     "fa_icon": "fas fa-filter"
+                },
+                "loci_merge_kb": {
+                    "type": "integer",
+                    "default": 250,
+                    "minimum": 0,
+                    "description": "SNP loci: clumps closer than this (kb) are merged into one locus.",
+                    "fa_icon": "fas fa-compress-arrows-alt"
+                },
+                "loci_lrg_correction": {
+                    "type": "string",
+                    "default": "fdr",
+                    "enum": ["fdr", "bonf"],
+                    "description": "Region loci: which corrected p column decides significance (rg_p_fdr or rg_p_bonf).",
+                    "fa_icon": "fas fa-filter"
+                },
+                "loci_lrg_p_thresh": {
+                    "type": "number",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Region loci: corrected p cut-off for an LD block to become a locus.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "loci_min_coverage": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Region loci: flag a block when the shared SNPs found are below this fraction of the method's own SNP count.",
+                    "help_text": "Only a flag (low_coverage) in the loci table; nothing is dropped. HDL-L counts HapMap3 SNPs only, so its coverage runs high.",
+                    "fa_icon": "fas fa-flag"
+                },
+                "lrg_ref_build": {
+                    "type": "string",
+                    "default": "GRCh37",
+                    "enum": ["GRCh37", "GRCh38"],
+                    "description": "Genome build of the HDL-L / LAVA block coordinates. The shipped references are GRCh37.",
+                    "fa_icon": "fas fa-dna"
+                },
+                "lrg_chain_file": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "UCSC chain, lrg_ref_build -> target_build. Only needed if the two differ; falls back to chain_file when not set.",
+                    "fa_icon": "fas fa-link"
                 }
             }
         },
