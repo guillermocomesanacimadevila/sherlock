@@ -329,6 +329,14 @@
                     "help_text": "Only a flag (low_coverage) in the loci table; nothing is dropped. HDL-L counts HapMap3 SNPs only, so its coverage runs high.",
                     "fa_icon": "fas fa-flag"
                 },
+                "loci_consensus_merge_kb": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Consensus loci: method loci closer than this (kb) are merged into one locus (0 = overlap only).",
+                    "help_text": "The consensus step merges what every method found into one set of loci. 0 means only loci that actually overlap are joined, which keeps the 1-1.5 Mb HDL-L / LAVA blocks from chaining into super-loci.",
+                    "fa_icon": "fas fa-object-group"
+                },
                 "lrg_ref_build": {
                     "type": "string",
                     "default": "GRCh37",

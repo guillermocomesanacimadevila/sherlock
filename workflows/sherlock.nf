@@ -18,6 +18,7 @@ include { SHERLOCK_MTAG          } from '../modules/local/sherlock/mtag'
 include { SHERLOCK_CLUMP         } from '../modules/local/sherlock/clump'
 include { SHERLOCK_REGIONLOCI    } from '../modules/local/sherlock/regionloci' 
 include { SHERLOCK_SNPLOCI       } from '../modules/local/sherlock/snploci'
+include { SHERLOCK_CONSENSUSLOCI } from '../modules/local/sherlock/consensusloci'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -103,6 +104,8 @@ workflow SHERLOCK {
     def ch_clumps      = channel.empty()
     def ch_region_loci = channel.empty()
     def ch_snp_loci    = channel.empty()
+    def ch_consensus_loci    = channel.empty()
+    def ch_consensus_windows = channel.empty()
     // def ch_coloc
     // def ch_pwcoco
     // def ch_susie (in/out-sample)
@@ -444,6 +447,29 @@ workflow SHERLOCK {
             SHERLOCK_SNPLOCI(ch_snp_in)
             ch_snp_loci = SHERLOCK_SNPLOCI.out.loci
         }
+
+        //
+        // consensus loci: every method's loci for a pair -> loci, peaks and analysis windows
+        //
+
+        // one task per pair: groupTuple holds a pair back until every method's loci table is in
+        def ch_consensus_in = ch_region_loci.mix(ch_snp_loci)
+            .map { meta, loci -> [ meta.id, loci ] }
+            .groupTuple()
+            .combine(ch_pair_qc_loci, by: 0)
+            .map { pair_id, method_loci, meta1, qc1, meta2, qc2 ->
+                def consensus_meta = [
+                    id:     pair_id,
+                    trait1: meta1.id,
+                    trait2: meta2.id
+                ]
+                [ consensus_meta, method_loci, qc1, qc2 ]
+            }
+
+        // execute consensus loci
+        SHERLOCK_CONSENSUSLOCI(ch_consensus_in)
+        ch_consensus_loci    = SHERLOCK_CONSENSUSLOCI.out.loci
+        ch_consensus_windows = SHERLOCK_CONSENSUSLOCI.out.windows
     }
 
     //
@@ -487,6 +513,8 @@ workflow SHERLOCK {
     clumps         = ch_clumps                   // channel: [ meta, path(*.clumps) ]
     region_loci    = ch_region_loci              // channel: [ meta, path(*.loci.tsv) ]
     snp_loci       = ch_snp_loci                 // channel: [ meta, path(*.loci.tsv) ]
+    consensus_loci    = ch_consensus_loci        // channel: [ meta, path(*.consensus.loci.tsv) ]
+    consensus_windows = ch_consensus_windows     // channel: [ meta, path(*.consensus.windows.tsv) ]
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

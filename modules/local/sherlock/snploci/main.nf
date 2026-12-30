@@ -4,7 +4,7 @@ process SHERLOCK_SNPLOCI {
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
-    container "community.wave.seqera.io/library/python_polars_pip_liftover_sherlock-tools:d5fbb8466601908a"
+    container "community.wave.seqera.io/library/python_polars_pip_liftover_sherlock-tools:d10b66d5916c0f52"
 
     input:
     // meta: id (pair, e.g. AD_SCZ), method (conjfdr / pleio / mtag), trait1, trait2

@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sherlock_consensusloci"
+description: Merge every method's loci for a trait pair into consensus loci, peaks and analysis windows
+keywords:
+  - gwas
+  - loci
+  - consensus
+  - pleiotropy
+tools:
+  - "sherlock-tools":
+      description: "Python library behind the nf-core/sherlock pipeline"
+      homepage: "https://github.com/guillermocomesanacimadevila/sherlock"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Pair info, e.g. [ id:'AD_SCZ', trait1:'AD', trait2:'SCZ' ]
+    - method_loci:
+        type: file
+        description: |
+          Every method's loci table for this pair, from SHERLOCK_REGIONLOCI (hdll, lava) and
+          SHERLOCK_SNPLOCI (conjfdr, pleio, mtag). The method is read from the file name.
+        pattern: "*.loci.tsv"
+    - qc1:
+        type: file
+        description: Trait 1 QC'd sumstats (the SNPs inside each window come from here)
+        pattern: "*.qc.tsv.gz"
+    - qc2:
+        type: file
+        description: Trait 2 QC'd sumstats
+        pattern: "*.qc.tsv.gz"
+
+output:
+  loci:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.consensus.loci.tsv":
+          type: file
+          description: One row per locus (span, methods, number of peaks and windows)
+          pattern: "*.consensus.loci.tsv"
+  windows:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.consensus.windows.tsv":
+          type: file
+          description: |
+            One row per analysis window: the whole locus, each peak merged and each method's own
+            edges, with its tag, methods, shared SNP count, leads and direction
+          pattern: "*.consensus.windows.tsv"
+  members:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.consensus.members.tsv":
+          type: file
+          description: Which method locus went into which consensus locus and peak
+          pattern: "*.consensus.members.tsv"
+  shared:
+    - - meta:
+          type: map
+          description: |
+            Pair info. One row per SNP per window, because windows overlap on purpose
+      - "*.consensus.shared.tsv":
+          type: file
+          description: SNPs of every window, both traits side by side, trait 2 aligned to trait 1
+          pattern: "*.consensus.shared.tsv"
+  sumstats1:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.consensus.${meta.trait1}.tsv":
+          type: file
+          description: Trait 1 sumstats of the window SNPs, tagged with window_id
+          pattern: "*.tsv"
+  sumstats2:
+    - - meta:
+          type: map
+          description: Pair info
+      - "*.consensus.${meta.trait2}.tsv":
+          type: file
+          description: Trait 2 sumstats of the window SNPs, tagged with window_id
+          pattern: "*.tsv"
+  window_dirs:
+    - - meta:
+          type: map
+          description: Pair info
+      - "loci":
+          type: directory
+          description: |
+            loci/<locus_id>/<folder>/ : one folder per window holding its info, shared and
+            per-trait files, ready for coloc and fine-mapping. Absent when no method found a locus
+          pattern: "loci"
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The process the versions were collected from
+      - sherlock-tools:
+          type: string
+          description: The tool name
+      - "pip show sherlock-tools | sed -n 's/^Version: //p'":
+          type: eval
+          description: The command used to get the version
+
+authors:
+  - "@guillermocomesanacimadevila"
+maintainers:
+  - "@guillermocomesanacimadevila"

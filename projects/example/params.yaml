@@ -58,6 +58,7 @@ pleio_methods: conjfdr,pleio,mtag               # pleiotropy methods to run; dro
 # loci_lrg_correction: fdr                    # region loci: significance on rg_p_fdr or rg_p_bonf (leave out = fdr)
 # loci_lrg_p_thresh: 0.05                     # region loci: corrected p cut-off for a block (leave out = 0.05)
 # loci_min_coverage: 0.5                      # region loci: flag blocks with few shared SNPs (leave out = 0.5)
+# loci_consensus_merge_kb: 0                  # consensus: method loci closer than this (kb) merge into one locus (leave out = 0 = overlap only)
 # lrg_ref_build: GRCh37                       # build of the HDL-L / LAVA block coordinates (leave out = GRCh37)
 # lrg_chain_file: /path/to/hg19ToHg38.over.chain   # only if lrg_ref_build != target_build (leave out = use chain_file)
 
