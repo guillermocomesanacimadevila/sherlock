@@ -94,6 +94,8 @@ pytest sherlock-tools/tests
 
 ## Changes
 
+- **0.1.7**: `ConsensusLoci` maps SNPs to windows one chromosome at a time, so whole-genome runs
+  no longer build a huge intermediate frame before filtering.
 - **0.1.6**: new `ConsensusLoci` (`sherlock_tools.loci`): merges every method's loci into one set,
   as locus -> peak -> window, so a block method and a SNP method that found the same signal stay one
   locus while each still gets its own window to analyse.

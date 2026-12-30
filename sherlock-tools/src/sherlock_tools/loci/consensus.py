@@ -274,12 +274,26 @@ class ConsensusLoci:
         print(f"SNPs shared by both traits: {both.height}")
 
         # shared SNPs inside each window (windows overlap, so a SNP can land in several)
-        in_blocks = both.join(blocks, on="CHR")
-        in_blocks = in_blocks.filter(
-            pl.col("BP") >= pl.col("window_start"),
-            pl.col("BP") <= pl.col("window_stop")
-        )
-        in_blocks = in_blocks.select("SNP", "window_id")
+        # one chromosome at a time: whole-genome, every SNP against every window at once
+        # builds a huge frame before the filter throws most of it away
+        hits = []
+
+        for chrom in blocks["CHR"].unique().sort().to_list():
+            snps_chr  = both.filter(pl.col("CHR") == chrom)
+            block_chr = blocks.filter(pl.col("CHR") == chrom)
+
+            hit = snps_chr.join(block_chr, on="CHR")
+            hit = hit.filter(
+                pl.col("BP") >= pl.col("window_start"),
+                pl.col("BP") <= pl.col("window_stop")
+            )
+            hits.append(hit.select("SNP", "window_id"))
+
+        if hits:
+            in_blocks = pl.concat(hits)
+        else:
+            in_blocks = pl.DataFrame(schema={"SNP": pl.String, "window_id": pl.String})
+
         print(f"Shared SNPs in windows: {in_blocks.height}")
 
         # full sumstats for those SNPs, per trait (same SNPs in both)
