@@ -94,6 +94,10 @@ pytest sherlock-tools/tests
 
 ## Changes
 
+- **0.1.8**: `ConsensusLoci` names a window's folder after where the window came from, not after
+  how many methods back it. Two methods that share edges inside a peak are no longer called the
+  peak's merged window, which could put two windows in one folder. Peaks are now counted from the
+  member loci, so a peak whose edges match its locus is no longer reported as no peak at all.
 - **0.1.7**: `ConsensusLoci` maps SNPs to windows one chromosome at a time, so whole-genome runs
   no longer build a huge intermediate frame before filtering.
 - **0.1.6**: new `ConsensusLoci` (`sherlock_tools.loci`): merges every method's loci into one set,

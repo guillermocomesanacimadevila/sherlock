@@ -423,3 +423,92 @@ def test_run_with_one_method_only(make_loci, loci_in):
     assert loci.loci.height == 3
     assert loci.windows.height == 3
     assert loci.windows["tag"].unique().to_list() == ["locus"]
+
+
+# ------------------------------- two methods sharing edges inside a peak (real AD_SCZ chr17 case)
+#
+# lava    1 - 20,000     the locus
+# conjfdr 1,000 - 5,000  |  same edges as mtag -> one method window backed by both
+# mtag    1,000 - 5,000  |
+# pleio   1,000 - 8,000  the whole peak, so the merged window has pleio's edges
+#
+# tagging a window "merged" because it has 2 methods put this method window and the real
+# merged window in the same folder
+
+SHARED_EDGE_LOCI = {
+    "lava":    [("lava:9",    "lava",    3,      1,  20_000, "concordant")],
+    "conjfdr": [("conjfdr:9", "conjfdr", 3,  1_000,   5_000, "concordant")],
+    "mtag":    [("mtag:9",    "mtag",    3,  1_000,   5_000, "concordant")],
+    "pleio":   [("pleio:9",   "pleio",   3,  1_000,   8_000, "concordant")],
+}
+
+SHARED_EDGE_QC1 = [
+    ("rs21", 3,  2_000, "A", "G",  0.20, 0.01, 1e-6, 100_000, 0.30),
+    ("rs22", 3,  4_000, "A", "G",  0.30, 0.01, 1e-9, 100_000, 0.30),
+    ("rs23", 3,  6_000, "A", "G",  0.15, 0.01, 1e-5, 100_000, 0.30),
+    ("rs24", 3, 15_000, "A", "G",  0.10, 0.01, 1e-3, 100_000, 0.30),
+]
+
+SHARED_EDGE_QC2 = [
+    ("rs21", 3,  2_000, "A", "G",  0.08, 0.01, 1e-4, 150_000, 0.31),
+    ("rs22", 3,  4_000, "A", "G",  0.09, 0.01, 1e-7, 150_000, 0.31),
+    ("rs23", 3,  6_000, "A", "G",  0.05, 0.01, 1e-3, 150_000, 0.31),
+    ("rs24", 3, 15_000, "A", "G",  0.02, 0.01, 1e-1, 150_000, 0.31),
+]
+
+
+@pytest.fixture
+def shared_edges():
+    loci = {m: pl.DataFrame(rows, schema=LOCI_COLS, orient="row")
+            for m, rows in SHARED_EDGE_LOCI.items()}
+    out = ConsensusLoci(
+        loci=loci,
+        qc1=pl.DataFrame(SHARED_EDGE_QC1, schema=QC_COLS, orient="row"),
+        qc2=pl.DataFrame(SHARED_EDGE_QC2, schema=QC_COLS, orient="row"),
+    )
+    out.run()
+    return out
+
+
+def test_shared_edges_make_three_windows(shared_edges):
+    assert shared_edges.loci.height == 1
+    assert shared_edges.windows.height == 3
+
+
+def test_shared_edges_merged_window_is_the_whole_peak(shared_edges):
+    row = window(shared_edges, "chr3_1000_8000")
+    assert row["source"] == "merged"
+    assert row["tag"] == "merged"
+    assert row["folder"] == "peak1_merged"
+    assert row["methods"] == "conjfdr,mtag,pleio"
+
+
+def test_shared_edges_method_window_is_named_after_its_methods(shared_edges):
+    # conjfdr and mtag share edges but are not the peak's merged window
+    row = window(shared_edges, "chr3_1000_5000")
+    assert row["source"] == "method"
+    assert row["tag"] == "conjfdr_mtag"
+    assert row["folder"] == "peak1_conjfdr_mtag"
+
+
+def test_no_two_windows_share_a_folder(shared_edges, ran):
+    for loci in (shared_edges, ran):
+        folders = loci.windows.select("locus_id", "folder")
+        assert folders.height == folders.unique().height
+
+
+# ---------------------------------------------------- peaks counted from the member loci
+
+def test_peaks_are_counted_even_when_the_peak_window_is_the_locus(make_loci, loci_in):
+    # one SNP method only: each peak has the same edges as its locus, so every peak window
+    # is deduped into the locus window and no window is left carrying peak 1
+    loci = make_loci(loci={"pleio": loci_in["pleio"]})
+    loci.run()
+    assert loci.windows["peak"].max() == 0
+    assert loci.loci["n_peaks"].to_list() == [1, 1, 1]
+
+
+def test_peaks_stay_zero_without_snp_methods(make_loci, loci_in):
+    loci = make_loci(loci={"lava": loci_in["lava"]})
+    loci.run()
+    assert loci.loci["n_peaks"].to_list() == [0, 0]

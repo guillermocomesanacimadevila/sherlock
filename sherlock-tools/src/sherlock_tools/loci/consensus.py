@@ -231,11 +231,14 @@ class ConsensusLoci:
         )
         print(f"Windows after dedupe: {df.height}")
 
-        # tag = what the folder is called after the peak number
+        # tag = what the folder is called after the peak number, and it follows where the
+        # window came from, not how many methods back it: two methods can share edges inside
+        # a peak without being that peak's merged window (they would collide with it)
         df = df.with_columns(
             pl.when(pl.col("source") == "locus").then(pl.lit("locus"))
-            .when(pl.col("methods").list.len() > 1).then(pl.lit("merged"))
-            .otherwise(pl.col("methods").list.first())
+            .when((pl.col("source") == "merged") & (pl.col("methods").list.len() > 1))
+            .then(pl.lit("merged"))
+            .otherwise(pl.col("methods").list.join("_"))
             .alias("tag")
         )
 
@@ -429,10 +432,13 @@ class ConsensusLoci:
         df = df.sort("CHR", "start", "peak")
 
         # loci: one row each, counting only the windows that survived
-        counts = df.group_by("locus_id").agg(
-            pl.len().alias("n_windows"),
-            pl.col("peak").max().alias("n_peaks")
-        )
+        counts = df.group_by("locus_id").agg(pl.len().alias("n_windows"))
+
+        # peaks are counted from the member loci, not from the windows: a peak whose edges
+        # match the locus is deduped into the locus window, and would be missed here
+        peaks = self.members.group_by("locus_id").agg(pl.col("peak").max().alias("n_peaks"))
+        counts = counts.join(peaks, on="locus_id", how="left")
+        counts = counts.with_columns(pl.col("n_peaks").fill_null(0).cast(pl.Int64))
         loci = self.loci.with_columns(pl.col("methods").list.join(",").alias("methods"))
         loci = loci.join(counts, on="locus_id", how="inner")
         loci = loci.select(
