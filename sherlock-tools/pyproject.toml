@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sherlock-tools"
-version = "0.1.5"
+version = "0.1.6"
 description = "QC, build detection, harmonisation and locus extraction for GWAS summary statistics in the nf-core/sherlock pipeline"
 readme = "README.md"
 license = "MIT"

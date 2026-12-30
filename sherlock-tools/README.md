@@ -33,6 +33,22 @@ Sample size is used as given and never rescaled. If your file has a half-size ef
 (e.g. PGC `NEFFDIV2` / `NEFF_HALF`), double it first, or leave `n_col` empty and give `n_cases` + `n_controls`.
 `n_col` must be a per-SNP sample size, not a count of studies.
 
+## Loci
+
+`sherlock_tools.loci` turns each method's results into loci for a trait pair:
+
+- `RegionLoci`: LD-block methods (HDL-L, LAVA). Keeps the significant blocks, lifts their edges to the
+  target build, and collects the SNPs both traits share inside them.
+- `SnpLoci`: SNP methods (conjFDR, PLEIO, MTAG) after PLINK clumping. Clumps that overlap or sit closer
+  than `merge_kb` become one locus. Positions come from the QC files, never from the panel.
+- `ConsensusLoci`: merges every method into **locus -> peak -> window**. A locus is everything that
+  overlaps, a peak is one signal inside it from the SNP methods, and a window is a candidate interval
+  to analyse: the whole locus, each peak merged, and each method's own edges. Identical intervals are
+  deduped, and the methods behind them are credited to the one that survives.
+
+All three align trait 2 to trait 1's alleles, pick a lead SNP for each trait plus a shared lead
+(the SNP with the lowest worse p-value), and label the locus concordant or discordant.
+
 ## Install
 
 ```bash
@@ -78,6 +94,11 @@ pytest sherlock-tools/tests
 
 ## Changes
 
+- **0.1.6**: new `ConsensusLoci` (`sherlock_tools.loci`): merges every method's loci into one set,
+  as locus -> peak -> window, so a block method and a SNP method that found the same signal stay one
+  locus while each still gets its own window to analyse.
+- **0.1.5**: new `RegionLoci` and `SnpLoci` (`sherlock_tools.loci`): loci for a trait pair from the
+  LD-block methods (HDL-L, LAVA) and from the clumped SNP methods (conjFDR, PLEIO, MTAG).
 - **0.1.4**: genome build check: new `BuildDetector` (`sherlock_tools.genome`) compares positions
   with a built-in HapMap3 GRCh37/GRCh38 table (rsID, or CHR:BP + alleles as fallback);
   `QualityControl` checks the given build before liftover (`check_build=True`).
