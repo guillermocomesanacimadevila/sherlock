@@ -4,7 +4,7 @@ process SHERLOCK_REGIONLOCI {
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
-    container "community.wave.seqera.io/library/python_polars_pip_liftover_sherlock-tools:d10b66d5916c0f52"
+    container "community.wave.seqera.io/library/python_polars_pip_liftover_sherlock-tools:34e6f89e7badd0a6"
 
     input:
     // meta: id (pair, e.g. AD_SCZ), method (hdll / lava), trait1, trait2,
